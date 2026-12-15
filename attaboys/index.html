@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Attaboys">
 <meta name="theme-color" content="#5b3fa8">
-<meta name="app-version" content="3">
+<meta name="app-version" content="4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235b3fa8'/%3E%3Cpath d='M20 38l12-16 12 16z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
@@ -114,6 +114,30 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
 .ef-save{background:var(--accent);color:var(--surface);font-weight:600;padding:10px}
 .ef-cancel{background:var(--line);color:var(--fg);font-weight:600;padding:10px}
 .empty{padding:22px 16px;color:var(--muted);text-align:center;font-size:14px}
+/* Search */
+.qrow input[type=search]{flex:1;min-width:0;-webkit-appearance:none;appearance:none}
+.sr{display:flex;flex-direction:column;gap:8px}
+.sr:empty{display:none}
+.sr-head{font-size:15px;line-height:1.45}
+.sr-head b{font-family:var(--display);font-weight:800;font-size:18px;margin-right:4px}
+.sr-head .yes{color:var(--up)}.sr-head .no{color:var(--down)}.sr-head .maybe{color:var(--accent)}
+.sr-note{font-size:13px;color:var(--muted)}
+.sr-sub{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.sr-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.sr-i{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 8px 9px 12px;border-top:1px solid var(--line);align-items:center}
+.sr-i:first-child{border-top:0}
+.sr-i.u{box-shadow:inset 3px 0 var(--up)}.sr-i.d{box-shadow:inset 3px 0 var(--down)}
+.sr-ln{font-size:14px;font-weight:500;overflow-wrap:anywhere;min-width:0}
+.sr-m{grid-column:1;font-family:var(--mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.sr-go{grid-column:2;grid-row:1/3;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;padding:7px 11px}
+.br-bar{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.lnk{color:var(--accent);font-weight:600;font-size:13px;padding:2px 4px}
+.br-box{display:flex;flex-direction:column;gap:10px}
+#brs:empty{display:none}
+.br-box textarea{width:100%;min-height:190px;font:15px/1.4 var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
+.br-box textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bign{background:var(--down-soft);border-color:transparent;font-size:14px}
+.e.flash{background:var(--accent-soft)}
 </style>
 </head>
 <body>
@@ -147,6 +171,21 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
   <section class="card total" aria-live="polite">
     <span class="eyebrow">Your total</span>
     <div id="tot"></div>
+  </section>
+
+  <section class="card bign" id="bign" aria-live="polite" hidden></section>
+
+  <section class="card" id="srch">
+    <h2>Search</h2>
+    <form class="qrow" id="sf" role="search" autocomplete="off"><input id="sq" type="search" enterkeyhint="search" autocapitalize="sentences" placeholder="Did I take the ups from Brennan for lunch?" aria-label="Search your Attaboys and Aw Shits"><button type="submit" class="b-q">Search</button></form>
+    <div class="sr" id="sr" aria-live="polite"></div>
+    <div class="br-bar"><span id="brInfo"></span><button type="button" class="lnk" id="brEdit" aria-expanded="false" aria-controls="brBox">Edit brothers</button></div>
+    <div class="br-box" id="brBox" hidden>
+      <label class="f" for="brT">Brothers, one per line<textarea id="brT" rows="9" autocapitalize="words" spellcheck="false"></textarea></label>
+      <div class="sub">Initials come from each name. To set them yourself, write it like “CJ Seggelink = CJS”. Saved only on this phone.</div>
+      <div class="ef-btns"><button type="button" class="ef-save" id="brSave">Save</button><button type="button" class="ef-cancel" id="brCancel">Cancel</button></div>
+    </div>
+    <div class="status" id="brs" role="status"></div>
   </section>
 
   <form class="card" id="q" autocomplete="off">
@@ -269,9 +308,11 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
         '<label class="f">From brother<input name="from" type="text" maxlength="40" value="'+esc(e.from)+'" placeholder="Name or initials, e.g. GW"></label>'+
         '<label class="f">Reason<input name="reason" type="text" maxlength="120" value="'+esc(e.reason)+'" placeholder="Why"></label>'+
         '<div class="ef-btns"><button type="submit" class="ef-save">Save</button><button type="button" class="ef-cancel" data-ec>Cancel</button></div></form>'}
-      return '<div class="e '+(up?'u':'d')+'"><span class="ln">'+lineHtml(e)+'</span>'+tail+'</div>';
+      return '<div class="e '+(up?'u':'d')+(flashId===e.id?' flash':'')+'" data-eid="'+esc(e.id)+'"><span class="ln">'+lineHtml(e)+'</span>'+tail+'</div>';
     }).join('')
       :'<div class="empty">Nothing logged yet.</div>';
+    renderBig();renderBrothers();
+    if(lastQ)renderSearch(doSearch(lastQ));
   }
 
   var form=document.getElementById('f');
@@ -281,14 +322,15 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     var kind=(ev.submitter&&ev.submitter.getAttribute('data-k'))||lastKind;
     var n=parseFloat(document.getElementById('am').value);
     if(!(n>0)){msg='Enter a points amount above 0.';msgErr=true;render();return}
-    var e=clean({kind:kind,n:n,from:document.getElementById('fr').value,reason:document.getElementById('rs').value,date:today()});
-    entries.push(e);save();page=-1;
+    var fromV=document.getElementById('fr').value,whyV=document.getElementById('rs').value,parts=splitAmt(n,0);
+    parts.forEach(function(a){entries.push(clean({kind:kind,n:a,from:fromV,reason:whyV,date:today()}))});save();page=-1;
     document.getElementById('rs').value='';document.getElementById('fr').value='';document.getElementById('am').value='1';
-    msg=(kind==='up'?'▲ ':'▼ ')+f(e.n)+' '+nm(kind,e.n)+' added.';msgErr=false;render();
+    var tn=0;parts.forEach(function(a){tn+=a});tn=Math.round(tn*100)/100;
+    msg=(kind==='up'?'▲ ':'▼ ')+f(tn)+' '+nm(kind,tn)+' added'+(parts.length>1?' as '+parts.length+' entries ('+MAXN+' max each)':'')+'.';msgErr=false;render();
   });
 
   var BK='updowns-backup:';
-  function backupCode(){var gc=null;try{gc=JSON.parse(localStorage.getItem('sigpi-sheet')||'null')}catch(e){}return BK+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,s:gc,e:entries.map(function(e){return [e.id,e.kind==='down'?'d':'u',e.n,e.from,e.reason,e.date,e.pg||0]})}))))}
+  function backupCode(){var gc=null;try{gc=JSON.parse(localStorage.getItem('sigpi-sheet')||'null')}catch(e){}return BK+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,s:gc,r:roster.map(function(p){return [p.n,p.i]}),e:entries.map(function(e){return [e.id,e.kind==='down'?'d':'u',e.n,e.from,e.reason,e.date,e.pg||0]})}))))}
   document.getElementById('bk').addEventListener('click',function(){
     var bks=document.getElementById('bks'),ta=document.getElementById('bkt');
     if(!entries.length){bks.textContent='Nothing to back up yet.';bks.className='status';return}
@@ -373,7 +415,8 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     if(bi>-1){
       var data;try{data=JSON.parse(decodeURIComponent(escape(atob(raw.slice(bi+BK.length).replace(/\s+/g,'')))))}catch(err){data=null}
       if(!data||!Array.isArray(data.e)){qs.textContent='That backup code looks incomplete. Copy it again and paste the whole thing.';qs.className='status err';return}
-      var have={},added=[];entries.forEach(function(e){have[e.id]=1});
+      var have={},added=[],brAdded=0;entries.forEach(function(e){have[e.id]=1});
+      if(Array.isArray(data.r))brAdded=mergeRoster(data.r.map(function(x){return Array.isArray(x)?{n:x[0],i:x[1]}:null}));
       data.e.forEach(function(x){if(!Array.isArray(x))return;var e=clean({id:x[0],kind:x[1]==='d'?'down':'up',n:x[2],from:x[3],reason:x[4],date:x[5],pg:x[6]});if(!have[e.id]){have[e.id]=1;entries.push(e);added.push(e.id)}});
       // Take the sheet sign-in from the backup unless this phone already has a working one. On iPhone each
       // Home Screen app has its own storage, so a backup from the Ups & Downs app is how this app gets it.
@@ -381,8 +424,14 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
       try{var curS=JSON.parse(localStorage.getItem('sigpi-sheet')||'null');
         if(data.s&&data.s.url&&(!curS||(!curS.token&&data.s.token))){localStorage.setItem('sigpi-sheet',JSON.stringify(data.s));sheetMoved=!!data.s.token;gsShow();gsMsg(sheetMoved?'Google Sheet linked from your backup. Update will work here now.':'')}}catch(err){}
       lastBatch=added;undoSnap=null;save();page=-1;box.value='';fit();
-      qs.innerHTML=esc(added.length?'Restored '+added.length+(added.length===1?' entry':' entries'):'Everything in that backup is already here')+(added.length?' <button type="button" class="x" id="undo">Undo</button>':'');
+      var bw=brAdded+(brAdded===1?' brother':' brothers'),rt=added.length?'Restored '+added.length+(added.length===1?' entry':' entries')+(brAdded?' and '+bw:''):brAdded?'Restored '+bw+'. Your entries were already here':'Everything in that backup is already here';
+      qs.innerHTML=esc(rt)+(added.length?' <button type="button" class="x" id="undo">Undo</button>':'');
       qs.className='status';msg='';render();return;
+    }
+    if(/^\s*brothers?\s*:/i.test(raw)){
+      var nb=parseRoster(raw),nAdd=mergeRoster(nb);
+      if(!nb.length){qs.textContent='No names found after “Brothers:”. Put one name per line or separate them with commas.';qs.className='status err';return}
+      box.value='';fit();qs.textContent='Saved '+nAdd+(nAdd===1?' new brother':' new brothers')+' ('+roster.length+' total). Search knows their names and initials now.';qs.className='status';render();return;
     }
     var lines=box.value.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean);
     if(!lines.length){qs.textContent='Type what happened first.';qs.className='status err';return}
@@ -390,7 +439,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     var ctx={},skipped=0;lines.forEach(function(l){var r=parse(l,ctx);if(r.header==='page'){ctx.page=r.page;pageHeads++;return}if(r.header==='date'){ctx.date=r.date;return}if(r.header==='kind'){ctx.kind=r.kind;return}if(r.skip||(r.err&&!/\d/.test(l))){skipped++;return}if(r.err)bad.push({line:l,err:r.err});else parsed.push(r)});
     if(!parsed.length&&!bad.length){qs.textContent=skipped||pageHeads?'No '+A2+' or '+D2+' found in that.':'Nothing to add in that.';qs.className='status err';return}
     if(lines.length===1&&bad.length){qs.textContent=bad[0].err;qs.className='status err';return}
-    var total=0;parsed.forEach(function(r){total+=Math.ceil(r.n/(r.chunk>0?r.chunk:r.n)-1e-9)});
+    var total=0;parsed.forEach(function(r){total+=splitCount(r.n,r.chunk)});
     if(total>50000){qs.textContent='That’s over 50,000 separate entries. Paste it in smaller pieces.';qs.className='status err';return}
     // Pasting notebook pages on top of an existing log would count everything twice, so ask first.
     if(pageHeads&&entries.length){
@@ -407,8 +456,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     if(replace)entries=[];
     var batch=[],ups=0,downs=0;
     parsed.forEach(function(r){
-      var chunk=r.chunk>0?r.chunk:r.n,count=Math.ceil(r.n/chunk-1e-9),left=r.n;
-      for(var i=0;i<count;i++){var amt=Math.min(chunk,Math.round(left*100)/100);left-=amt;var e=clean({kind:r.kind,n:amt,from:r.from,reason:r.reason,date:r.date,pg:r.page});entries.push(e);batch.push(e.id)}
+      splitAmt(r.n,r.chunk).forEach(function(amt){var e=clean({kind:r.kind,n:amt,from:r.from,reason:r.reason,date:r.date,pg:r.page});entries.push(e);batch.push(e.id)});
       if(r.kind==='up')ups+=r.n;else downs+=r.n;
     });
     lastBatch=batch;if(batch.length||replace){save();page=-1}
@@ -430,12 +478,24 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     ev.preventDefault();
     var id=fm.getAttribute('data-ef'),n=parseFloat(fm.elements.n.value);
     if(!(n>0)){fm.elements.n.focus();return}
-    for(var i=0;i<entries.length;i++)if(entries[i].id===id){entries[i]=clean({id:id,kind:fm.elements.kind.value,n:n,from:fm.elements.from.value,reason:fm.elements.reason.value,date:fm.elements.date.value||entries[i].date,pg:entries[i].pg});break}
-    editingId=null;save();msg='Entry updated.';msgErr=false;render();
+    var nParts=1;
+    for(var i=0;i<entries.length;i++)if(entries[i].id===id){
+      var old=entries[i],base={kind:fm.elements.kind.value,from:fm.elements.from.value,reason:fm.elements.reason.value,date:fm.elements.date.value||old.date,pg:old.pg};
+      var repl=splitAmt(n,0).map(function(a,k){return clean({id:k?'':id,kind:base.kind,n:a,from:base.from,reason:base.reason,date:base.date,pg:base.pg})});
+      nParts=repl.length;entries.splice.apply(entries,[i,1].concat(repl));break}
+    editingId=null;save();msg=nParts>1?'Entry updated and split into '+nParts+' entries ('+MAXN+' max each).':'Entry updated.';msgErr=false;render();
   });
 
   document.addEventListener('click',function(ev){
     var t=ev.target;
+    var go=t.closest('[data-go]');if(go){showEntry(go.getAttribute('data-go'));return}
+    if(t.closest('#bigY')){splitBig();return}
+    if(t.closest('#bigN')){entries.forEach(function(e){if(e.n>MAXN)bigSkip[e.id]=1});try{localStorage.setItem(BSK,JSON.stringify(Object.keys(bigSkip)))}catch(err){}render();return}
+    if(t.closest('#bigU')){if(bigSnap){entries=bigSnap;bigSnap=null;save()}bigMsg='';render();return}
+    if(t.closest('#bigOk')){bigSnap=null;bigMsg='';render();return}
+    if(t.closest('#brEdit')){brShow(document.getElementById('brBox').hidden);return}
+    if(t.closest('#brCancel')){brShow(false);return}
+    if(t.closest('#brSave')){brSaveNow();return}
     var pb=t.closest('[data-pg]');if(pb){if(pb.disabled)return;var nx=curPage+parseInt(pb.getAttribute('data-pg'),10);page=nx>=pageCount-1?-1:Math.max(0,nx);editingId=null;pendingDel=null;render();return}
     if(t.closest('#impR')||t.closest('#impA')){var pi=pendingImport;pendingImport=null;if(pi)commitParsed(pi.parsed,pi.bad,!!t.closest('#impR'));return}
     if(t.closest('#impC')){pendingImport=null;var qc=document.getElementById('qs');qc.textContent='';qc.className='status';return}
@@ -450,6 +510,348 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     var y=t.closest('[data-y]');if(y){var id=y.getAttribute('data-y');entries=entries.filter(function(e){return e.id!==id});pendingDel=null;save();render()}
   });
 
+  // ---------- No entry over 20: bigger amounts are split into 20s (300 → 15 × 20, 45 → 20 + 20 + 5) ----------
+  var MAXN=20,flashId=null,flashT=null;
+  function splitAmt(n,chunk){
+    n=Math.round(Number(n)*100)/100;if(!(n>0))return [];
+    var c=chunk>0?Math.min(chunk,MAXN):MAXN,out=[],left=n;
+    while(left>0.004&&out.length<60000){var a=Math.round(Math.min(c,left)*100)/100;out.push(a);left=Math.round((left-a)*100)/100}
+    return out;
+  }
+  function splitCount(n,chunk){var c=chunk>0?Math.min(chunk,MAXN):MAXN;return Math.ceil(n/c-1e-9)}
+  function lineText(e){var up=e.kind==='up';return (up?'+':'-')+f(e.n)+(up?' atta boys':' awshits')+' from '+fromTxt(e)+(e.reason?' for '+e.reason:'')+' ('+md(e.date)+')'}
+
+  // Entries logged before this rule can still be over 20. Offer to split them, never do it silently,
+  // because it moves lines onto later pages that may already be in the notebook.
+  var BSK='attaboys-big-skip',bigSkip={},bigMsg='',bigSnap=null;
+  try{(JSON.parse(localStorage.getItem(BSK)||'[]')||[]).forEach(function(id){bigSkip[id]=1})}catch(e){}
+  function renderBig(){
+    var el=document.getElementById('bign');
+    if(bigMsg){el.hidden=false;el.innerHTML=bigMsg;return}
+    var b=entries.filter(function(e){return e.n>MAXN&&!bigSkip[e.id]});
+    if(!b.length){el.hidden=true;el.innerHTML='';return}
+    var top=b.reduce(function(a,c){return c.n>a.n?c:a});
+    el.hidden=false;
+    el.innerHTML='<div><b>'+b.length+(b.length===1?' older entry is':' older entries are')+' over '+MAXN+'.</b> Biggest: '+esc(lineText(top))+'. New ones are split into '+MAXN+'s automatically. Split '+(b.length===1?'this one':'these')+' too? Lines after '+(b.length===1?'it':'them')+' move to later pages.</div>'+
+      '<div class="ef-btns"><button type="button" class="ef-save" id="bigY">Split into '+MAXN+'s</button><button type="button" class="ef-cancel" id="bigN">Leave as is</button></div>';
+  }
+  function splitBig(){
+    var b={},from=0,to=0,out=[];entries.forEach(function(e){if(e.n>MAXN&&!bigSkip[e.id])b[e.id]=1});
+    bigSnap=entries.slice();
+    entries.forEach(function(e){
+      if(!b[e.id]){out.push(e);return}from++;
+      splitAmt(e.n,0).forEach(function(a,k){out.push(clean({id:k?'':e.id,kind:e.kind,n:a,from:e.from,reason:e.reason,date:e.date,pg:e.pg}));to++});
+    });
+    entries=out;save();page=-1;
+    bigMsg='<div>Split '+from+(from===1?' entry':' entries')+' into '+to+' entries of up to '+MAXN+'.</div><div class="ef-btns"><button type="button" class="ef-cancel" id="bigU">Undo</button><button type="button" class="ef-save" id="bigOk">Done</button></div>';
+    render();
+  }
+
+  // ---------- Brothers: full names ↔ initials, saved only on this phone ----------
+  var BRK='attaboys-brothers',roster=[],PEOPLE=null,lastQ='';
+  function normW(s){return String(s==null?'':s).toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
+  function cleanBro(p){if(!p)return null;var n=String(p.n||'').replace(/\s+/g,' ').trim().slice(0,60);if(!/[a-z]/i.test(n))return null;return {n:n,i:String(p.i||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)}}
+  function loadRoster(){try{var a=JSON.parse(localStorage.getItem(BRK)||'[]');return Array.isArray(a)?a.map(cleanBro).filter(Boolean):[]}catch(e){return []}}
+  function saveRoster(){PEOPLE=null;try{localStorage.setItem(BRK,JSON.stringify(roster))}catch(e){}}
+  // Takes a pasted list: one per line, or separated by commas/tabs. Phone numbers and the card's
+  // header text are ignored, so pasting rows straight from the phone card works too.
+  function parseRoster(text){
+    var out=[],seen={};
+    String(text||'').replace(/^\s*brothers?\s*:\s*/i,'').split(/\r?\n|\t|;|,/).forEach(function(item){
+      var s=item.replace(/\+?\(?\d[\d\s().\-]{5,}\d/g,' ').replace(/^[\s\-•*·>#.)\d]+/,'').replace(/\s+/g,' ').trim();
+      if(!s||/[ΣσΠπ]|\b(?:chapter|fraternity|advisor|director|brothers)\b/i.test(s))return;
+      var ini='',m=s.match(/^(.*?[a-z].*?)\s*(?:=|\(|\s-\s)\s*([A-Za-z]{1,4})\s*\)?\s*$/i);
+      if(m){s=m[1].trim();ini=m[2].toUpperCase()}
+      s=s.replace(/[^A-Za-zÀ-ÿ'’.\- ]+/g,' ').replace(/\s+/g,' ').trim();
+      if(!/[a-z]/i.test(s)||s.split(' ').length>5)return;
+      if(s===s.toLowerCase())s=s.replace(/(^|[\s\-'’])([a-z])/g,function(_,a,b){return a+b.toUpperCase()});
+      var k=normW(s);if(!k||seen[k])return;seen[k]=1;out.push({n:s.slice(0,60),i:ini});
+    });
+    return out;
+  }
+  function mergeRoster(list){
+    var have={},added=0;roster.forEach(function(p){have[normW(p.n)]=1});
+    (list||[]).map(cleanBro).filter(Boolean).forEach(function(p){var k=normW(p.n);if(!have[k]){have[k]=1;roster.push(p);added++}});
+    if(added)saveRoster();return added;
+  }
+  var NICK=[['william','will','willy','billy','bill','liam'],['robert','bobby','bob','rob','robby','robbie','bert'],['james','jimmy','jim','jamie','jimbo'],
+    ['john','johnny','jon','jonny'],['jonathan','jon','jonny','johnny'],['matthew','matt','matty'],['michael','mike','mikey'],['christopher','chris','topher'],
+    ['alexander','alex','al','xander'],['andrew','drew','andy'],['anthony','antony','tony','ant'],['benjamin','ben','benny','benji'],['samuel','sam','sammy'],
+    ['daniel','dan','danny'],['david','dave','davey'],['edward','eddie','ed','ted','teddy','eddy'],['theodore','teddy','ted','theo'],['charles','charlie','charley','chuck','chaz'],
+    ['nicholas','nick','nico','nicky'],['joseph','joe','joey'],['thomas','tom','tommy'],['jacob','jake'],['joshua','josh'],['zachary','zach','zack'],
+    ['nathan','nate'],['nathaniel','nate','nathan'],['steven','stephen','steve','stefan','stevie'],['richard','rick','ricky','rich','richie'],['gregory','greg'],['patrick','pat'],
+    ['timothy','tim','timmy'],['dominic','domenic','dom','dominick'],['giovanni','gio'],['emiliano','emi'],['fletcher','fletch'],['russell','russ'],
+    ['vaughan','vaughn','von'],['donovan','donnie','don'],['declan','dec'],['louis','lou','louie'],['jason','jay'],['jesse','jess'],['henry','hank'],
+    ['tyler','ty'],['elijah','eli'],['oswald','ozzie','oz'],['brennan','bren'],['brendan','bren'],['wyatt','wy'],['kalani','kal'],['connor','conor'],
+    ['sean','shawn','shaun'],['logan','lo'],['quinn','quin'],['cade','cady'],['trey','tre'],['cj','c j'],['aj','a j'],['riley','ry'],['vincent','vince','vin']];
+  var NIX={};NICK.forEach(function(g,gi){g.forEach(function(w){(NIX[w]=NIX[w]||[]).push(gi)})});
+  function nickSame(a,b){if(a===b)return true;var x=NIX[a],y=NIX[b];return !!(x&&y&&x.some(function(g){return y.indexOf(g)>-1}))}
+  function people(){
+    if(PEOPLE)return PEOPLE;
+    PEOPLE=roster.map(function(p){
+      var words=p.n.split(/\s+/).filter(Boolean),lw=words.map(normW).filter(Boolean);
+      var i1=words.map(function(w){var m=w.match(/[a-z0-9]/i);return m?m[0]:''}).join('').toUpperCase().slice(0,4);
+      var i2=words.map(function(w){return /^[A-Z]{2,3}$/.test(w)?w:((w.match(/[a-z0-9]/i)||[''])[0])}).join('').toUpperCase().slice(0,4);
+      var inis=[];[p.i,i1,i2].forEach(function(x){if(x&&inis.indexOf(x)<0)inis.push(x)});
+      return {name:p.n,ini:inis[0]||'',inis:inis,first:lw[0]||'',last:lw.length>1?lw[lw.length-1]:'',full:lw.join(' '),rest:lw.slice(1).join(' ')};
+    });
+    return PEOPLE;
+  }
+  function eIni(e){var s=String(e.from||'').trim();if(!s||/^(?:an?\s+)?brother$/i.test(s))return '';return initials(s)}
+  function eName(e){var s=String(e.from||'').trim();if(!s||/^(?:an?\s+)?brother$/i.test(s))return '';return normW(s.replace(/^(?:brother|bro|br)\.?\s+/i,''))}
+  function hits(e,p){var i=eIni(e),n=eName(e);if(i&&p.inis.indexOf(i)>-1)return true;return !!n&&(n===p.full||n===p.first||(!!p.last&&n===p.last)||n===p.first+' '+p.last)}
+  function whoOf(e){return people().filter(function(p){return hits(e,p)})}
+  function sharedIni(){var by={};people().forEach(function(p){if(p.ini)(by[p.ini]=by[p.ini]||[]).push(p.name)});return Object.keys(by).sort().filter(function(k){return by[k].length>1}).map(function(k){return k+' ('+by[k].join(', ')+')'})}
+  function renderBrothers(){
+    document.getElementById('brInfo').textContent=roster.length?'Search knows '+roster.length+(roster.length===1?' brother’s':' brothers’')+' names and initials.':'Add your brothers so search can match a name like “Brennan” to initials like BS.';
+    document.getElementById('brEdit').textContent=roster.length?'Edit brothers':'Add brothers';
+  }
+  function brShow(open){
+    var box=document.getElementById('brBox');box.hidden=!open;document.getElementById('brEdit').setAttribute('aria-expanded',open?'true':'false');
+    if(open){var ta=document.getElementById('brT');ta.value=roster.map(function(p){return p.n+(p.i?' = '+p.i:'')}).join('\n');ta.focus()}
+    var st=document.getElementById('brs');st.textContent='';st.className='status';
+  }
+  function brSaveNow(){
+    var list=parseRoster(document.getElementById('brT').value),st=document.getElementById('brs');
+    roster=list;saveRoster();brShow(false);
+    var sh=sharedIni();
+    st.textContent=list.length?'Saved '+list.length+(list.length===1?' brother.':' brothers.')+(sh.length?' Shared initials: '+sh.join('; ')+'.':''):'Brother list cleared.';
+    st.className='status';render();
+  }
+
+  // ---------- Search: "did I take the ups from Brennan for getting lunch?" ----------
+  function setOf(s){var o={};s.split(/\s+/).forEach(function(w){if(w)o[w]=1});return o}
+  var STOPW=setOf('a an the i im me my mine did do does done have has had ever already yet still was were is are be been it its that those these this them they him his he she her we us our you your '+
+    'take takes took taken taking get gets got gotten give gives gave given receive received from by of to on in at with about and or any some all every each '+
+    'how many much what when which who whom why where show find search list look lookup check tell entries entry points point pts times time there please pls can could would should whether if '+
+    'brother brothers bro bros br ups up downs down attaboy attaboys atta boy boys awshit awshits aw awe oh ah shit shits auschwitz plus minus positive negative total sum log logged '+
+    'write wrote put add added mark marked yes no not ok okay hey jarvis siri claude like just really one ones');
+  var COMMONW=setOf('will park fox judge buck stern husband livers so im hay heron welch jack dean rouse young may');
+  var CTXW=setOf('from by brother bro br frm');
+  var RSTOPW=setOf('a an the my me i im him his her them their our us it its to of on in at with and or some any that this those these was were is are be been being '+
+    'just like really very also too please pls so then there what which when where who why how did do does not no ups up downs down');
+  var WEAKW=setOf('get give do make go take have put help bring thing stuff come let');
+  var IRREG={got:'get',gotten:'get',gave:'give',given:'give',took:'take',taken:'take',bought:'buy',brought:'bring',made:'make',went:'go',gone:'go',ran:'run',drove:'drive',driven:'drive',
+    ate:'eat',eaten:'eat',forgot:'forget',forgotten:'forget',wore:'wear',worn:'wear',swept:'sweep',said:'say',told:'tell',came:'come',sat:'sit',lost:'lose',paid:'pay',won:'win',kept:'keep',
+    spent:'spend',slept:'sleep',woke:'wake',called:'call',dishes:'dish',groceries:'grocery'};
+  function stem(w){
+    w=String(w).toLowerCase().replace(/[^a-z0-9]/g,'');if(!w)return '';if(IRREG[w])return IRREG[w];
+    if(w.length>5&&/ing$/.test(w)){w=w.slice(0,-3);if(/([^aeiouls])\1$/.test(w))w=w.slice(0,-1);return w}
+    if(w.length>4&&/ied$/.test(w))return w.slice(0,-3)+'y';
+    if(w.length>4&&/ed$/.test(w)){w=w.slice(0,-2);if(/([^aeiouls])\1$/.test(w))w=w.slice(0,-1);return w}
+    if(w.length>4&&/ies$/.test(w))return w.slice(0,-3)+'y';
+    if(w.length>3&&/(ss|us|is)$/.test(w))return w;
+    if(w.length>4&&/(sh|ch|x|z|ss)es$/.test(w))return w.slice(0,-2);
+    if(w.length>3&&/s$/.test(w))return w.slice(0,-1);
+    return w;
+  }
+  var SYN=[['lunch','dinner','breakfast','brunch','food','meal','snack','chipotle','pizza','burrito','sandwich','coffee','boba','drink','starbucks','mcdonalds','taco','wings','dessert','grocery','eat','takeout','doordash'],
+    ['clean','cleanup','tidy','sweep','mop','dish','trash','garbage','vacuum','laundry','wipe','scrub','chore'],
+    ['drive','ride','uber','lyft','pickup','carpool','dd','airport','car'],
+    ['call','phone','text','answer','voicemail','facetime'],['late','tardy','early'],['sir','respect','mister'],
+    ['miss','skip','absent','forget'],['poster','flyer','sign','print'],['party','event','mixer','darty','social']];
+  var SYNIX={};SYN.forEach(function(g,gi){g.forEach(function(w){(SYNIX[stem(w)]=SYNIX[stem(w)]||[]).push(gi)})});
+  function synSame(a,b){var x=SYNIX[a],y=SYNIX[b];return !!(x&&y&&x.some(function(g){return y.indexOf(g)>-1}))}
+  function lev(a,b,max){
+    if(a===b)return 0;if(Math.abs(a.length-b.length)>max)return max+1;
+    var p=[],c,i,j;for(j=0;j<=b.length;j++)p[j]=j;
+    for(i=1;i<=a.length;i++){c=[i];var lo=i;for(j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(c[j]<lo)lo=c[j]}if(lo>max)return max+1;p=c}
+    return p[b.length];
+  }
+  function fz(len){return len<5?0:len<8?1:2}
+  function wMatch(a,b){if(a===b)return true;var n=Math.min(a.length,b.length);if(n>=4&&(a.indexOf(b)===0||b.indexOf(a)===0))return true;return n>=5&&lev(a,b,1)<=1}
+  var RWC={};
+  function rWords(s){s=String(s||'');if(RWC[s])return RWC[s];
+    var r=s.toLowerCase().replace(/[’']/g,'').split(/[^a-z0-9]+/).filter(function(w){return w&&!RSTOPW[w]&&!/^\d+$/.test(w)}).map(stem).filter(function(w){return w&&!RSTOPW[w]});
+    RWC[s]=r;return r}
+  // 2 = says what you asked, 1 = only something related (lunch ↔ dinner), 0 = no
+  function rLevel(qw,ew){
+    if(!qw.length)return 2;if(!ew.length)return 0;
+    var strong=qw.filter(function(w){return !WEAKW[w]});if(!strong.length)strong=qw;
+    var hit=0,sim=0;
+    strong.forEach(function(q){if(ew.some(function(w){return wMatch(q,w)}))hit++;else if(ew.some(function(w){return synSame(q,w)}))sim++});
+    if(hit&&(hit+sim)*2>=strong.length)return 2;
+    return hit+sim?1:0;
+  }
+  function isoOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function mkIso(mo,d,y){mo=+mo;d=+d;if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return null;var yr=y?(+y<100?2000+ +y:+y):new Date().getFullYear();var iso=yr+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');if(!y&&iso>today())iso=(yr-1)+iso.slice(4);return iso}
+  var MONQ={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  function qDates(s){
+    var t=new Date(),r=null;
+    function day(off){return isoOf(new Date(t.getFullYear(),t.getMonth(),t.getDate()+off))}
+    function take(re,fn){if(r)return;var mm=s.match(re);if(mm){var x=fn(mm);if(x){r=x;s=s.replace(mm[0],' ')}}}
+    take(/\b(?:on\s+)?(?:today|tonight)\b/i,function(){return {from:day(0),to:day(0),label:'today'}});
+    take(/\b(?:on\s+)?(?:yesterday|last\s+night)\b/i,function(){return {from:day(-1),to:day(-1),label:'yesterday'}});
+    take(/\b(?:in\s+|from\s+|during\s+)?this\s+week\b/i,function(){var w=(t.getDay()+6)%7;return {from:day(-w),to:day(0),label:'this week'}});
+    take(/\b(?:in\s+|from\s+|during\s+)?last\s+week\b/i,function(){var w=(t.getDay()+6)%7;return {from:day(-w-7),to:day(-w-1),label:'last week'}});
+    take(/\b(?:in\s+|from\s+|during\s+)?this\s+month\b/i,function(){return {from:isoOf(new Date(t.getFullYear(),t.getMonth(),1)),to:day(0),label:'this month'}});
+    take(/(?:^|[\s(\[])(?:on\s+)?(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2}|\d{4}))?(?=$|[\s,.;:?!)\]])/,function(mm){var d=mkIso(mm[1],mm[2],mm[3]);return d?{from:d,to:d,label:'on '+(+mm[1])+'-'+(+mm[2])}:null});
+    take(/\b(?:on\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/i,function(mm){var mo=MONQ[mm[1].slice(0,3).toLowerCase()],d=mkIso(mo,mm[2]);return d?{from:d,to:d,label:'on '+mo+'-'+(+mm[2])}:null});
+    take(/\b(?:in|during|from|for)\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b/i,function(mm){
+      var mo=MONQ[mm[1].slice(0,3).toLowerCase()],y=t.getFullYear(),a=y+'-'+String(mo).padStart(2,'0')+'-01';if(a>today()){y--;a=y+'-'+String(mo).padStart(2,'0')+'-01'}
+      return {from:a,to:y+'-'+String(mo).padStart(2,'0')+'-31',label:'in '+mm[1].charAt(0).toUpperCase()+mm[1].slice(1).toLowerCase()}});
+    return {range:r,rest:s};
+  }
+  var UPW=/\b(?:ups?|atta[\s-]?boys?|attaboys?|positives?|pluses)\b/i,DNW=/\b(?:downs?|(?:aw|awe|oh|ah)[\s-]*sh[i!*1]ts?|awshits?|auschwitz|negatives?|minuses)\b/i;
+  var KINDW=/\b(?:ups?|downs?|atta[\s-]?boys?|attaboys?|(?:aw|awe|oh|ah)[\s-]*sh[i!*1]ts?|awshits?|auschwitz)\b/ig;
+  function toks(s){return String(s).replace(/[?!,;:"“”()\[\]]+/g,' ').split(/\s+/).map(function(t){return t.replace(/['’]s$/i,'').replace(/^['’.]+|['’.]+$/g,'')}).filter(Boolean)}
+  var ENTINI={},ENTNAME={};
+  // Finds the brothers a question names: "Brennan", "Brennan Swendsen", "Swendsen", "BS", or a near spelling like "Brendan".
+  // tiers[0] = exact, tiers[1] = nickname or first+last close match, tiers[2] = spelling is close.
+  function findPeople(tk){
+    var P=people(),out=[],i=0;
+    while(i<tk.length){
+      var t=tk[i],tl=normW(t),ctx=i>0&&CTXW[normW(tk[i-1])],cap=/^[A-Z]/.test(t);
+      if(!tl||/^\d/.test(tl)||(STOPW[tl]&&!ctx)){i++;continue}
+      if(i+1<tk.length){
+        var t2=normW(tk[i+1]);
+        if(t2&&!STOPW[t2]&&!/^\d/.test(t2)){
+          var pr=tl+' '+t2;
+          var ex2=P.filter(function(p){return pr===p.full||pr===p.first+' '+p.last});
+          if(ex2.length){out.push({text:t+' '+tk[i+1],tiers:[ex2,[],[]]});i+=2;continue}
+          var f1=fz(tl.length),f2=fz(t2.length);
+          var nk2=P.filter(function(p){return p.last&&(t2===p.last||(f2&&lev(t2,p.last,f2)<=f2))&&(nickSame(tl,p.first)||(f1&&lev(tl,p.first,f1)<=f1))});
+          if(nk2.length){out.push({text:t+' '+tk[i+1],tiers:[[],nk2,[]]});i+=2;continue}
+        }
+      }
+      var U=t.toUpperCase();
+      if(/^[a-z]{2,4}$/i.test(t)&&(t===U||ctx)){
+        var bi=P.filter(function(p){return p.inis.indexOf(U)>-1});
+        if(bi.length||ENTINI[U]||(t===U&&ctx)){out.push({text:U,ini:U,tiers:[bi,[],[]]});i++;continue}
+      }
+      if((cap||ctx||!COMMONW[tl])&&tl.length>=2){
+        var ex=P.filter(function(p){return tl===p.first||tl===p.last||tl===p.rest});
+        var nk=P.filter(function(p){return ex.indexOf(p)<0&&nickSame(tl,p.first)});
+        var f0=fz(tl.length),fzz=(cap||ctx||tl.length>=6)&&f0?P.filter(function(p){return ex.indexOf(p)<0&&nk.indexOf(p)<0&&(lev(tl,p.first,f0)<=f0||(!!p.last&&lev(tl,p.last,f0)<=f0))}):[];
+        if(ex.length||nk.length||fzz.length){out.push({text:t,tiers:[ex,nk,fzz]});i++;continue}
+        if(ENTNAME[tl]){out.push({text:t,raw:tl,tiers:[[],[],[]]});i++;continue}
+        if(ctx){out.push({text:t,unknown:true,tiers:[[],[],[]]});i++;continue}
+      }
+      i++;
+    }
+    return out;
+  }
+  function joinNice(a){return a.length<=1?(a[0]||''):a.length===2?a[0]+' and '+a[1]:a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+  function pLabel(p){return p.name+(p.ini?' ('+p.ini+')':'')}
+  function groupRows(rs){
+    var map={},list=[];
+    rs.forEach(function(x){var e=x.e,k=e.kind+'|'+eIni(e)+'|'+eName(e)+'|'+normW(e.reason)+'|'+e.date,g=map[k];
+      if(!g){g=map[k]={e:e,n:0,c:0,ids:[],last:x.idx};list.push(g)}
+      g.n=Math.round((g.n+e.n)*100)/100;g.c++;g.ids.push(e.id);if(x.idx>g.last)g.last=x.idx});
+    list.sort(function(a,b){return a.e.date<b.e.date?1:a.e.date>b.e.date?-1:b.last-a.last});
+    return list;
+  }
+  function doSearch(raw){
+    var s=' '+String(raw||'').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[−–—]/g,'-').replace(/\s+/g,' ').trim()+' ';
+    if(!s.trim())return null;
+    ENTINI={};ENTNAME={};entries.forEach(function(e){var a=eIni(e),b=eName(e);if(a)ENTINI[a]=1;if(b&&b.indexOf(' ')<0)ENTNAME[b]=1});
+    var R={},dd=qDates(s);s=dd.rest;R.date=dd.range;
+    var sm=s.match(/\s(?:for|because|bc|b\/c|cuz|cause|since)\s+(.+)$/i),who=sm?s.slice(0,sm.index):s,why=sm?sm[1]:'';
+    why=why.replace(/[?!.]+\s*$/,'').trim();
+    // "for lunch from Brennan": the name at the end of the reason is who it's from
+    if(why){var mf=(' '+why).match(/\s(?:from|by)\s+((?:brother\s+|bro\s+)?[a-z][\w'’.-]*(?:\s+[a-z][\w'’.-]*)?)\s*$/i);
+      if(mf&&findPeople(toks(mf[0])).some(function(m){return !m.unknown})){who+=' '+mf[0];why=(' '+why).slice(0,mf.index).trim()}}
+    var hasU=UPW.test(who),hasD=DNW.test(who);
+    R.kind=hasU&&!hasD?'up':hasD&&!hasU?'down':null;
+    var am=who.match(/(?:^|\s)\+?(\d+(?:\.\d+)?)\s*(?:ups?|downs?|atta[\s-]?boys?|attaboys?|(?:aw|awe|oh|ah)[\s-]*sh[i!*1]ts?|awshits?|auschwitz)\b/i)||who.match(/\b(?:the|those|that|these)\s+(\d+(?:\.\d+)?)\b/i);
+    R.amt=am?parseFloat(am[1]):null;
+    var tk=toks(who.replace(KINDW,' ')),men=findPeople(tk);
+    if(!sm){var used={};men.forEach(function(m){m.text.split(' ').forEach(function(w){used[normW(w)]=1})});
+      why=tk.filter(function(t){var l=normW(t);return l&&!used[l]&&!STOPW[l]&&!/^\d/.test(l)}).join(' ')}
+    R.why=why;R.qw=rWords(why);R.men=men;
+    var hasWho=men.length>0;
+    if(!hasWho&&!R.qw.length&&!R.kind&&!R.date){R.empty=true;return R}
+    var T=[[],[],[]],inis={},raws={};
+    men.forEach(function(m){if(m.ini)inis[m.ini]=1;if(m.raw)raws[m.raw]=1;for(var k=0;k<3;k++)m.tiers[k].forEach(function(p){for(var j=k;j<3;j++)if(T[j].indexOf(p)<0)T[j].push(p)})});
+    function whoTier(e){if(!hasWho)return 0;var a=eIni(e),b=eName(e);if((a&&inis[a])||(b&&raws[b]))return 0;for(var k=0;k<3;k++)if(T[k].some(function(p){return hits(e,p)}))return k;return 9}
+    var rows=entries.map(function(e,idx){return {e:e,idx:idx,k:!R.kind||e.kind===R.kind,d:!R.date||(e.date>=R.date.from&&e.date<=R.date.to),w:whoTier(e),r:rLevel(R.qw,rWords(e.reason))}});
+    function pick(lvl){for(var t=0;t<3;t++){var got=rows.filter(function(x){return x.k&&x.d&&x.w<=t&&x.r===lvl});if(got.length)return {t:t,rows:got}}return null}
+    var best=pick(2),sim=best?null:(R.qw.length?pick(1):null);
+    R.tier=best?best.t:sim?sim.t:0;
+    R.main=best?groupRows(best.rows):[];R.similar=sim?groupRows(sim.rows):[];
+    // Who was asked about, in words
+    var askP=T[R.tier].length?T[R.tier]:T[2];
+    var askBits=[];men.forEach(function(m){
+      var ps=m.tiers[0].length?m.tiers[0]:m.tiers[1].length?m.tiers[1]:m.tiers[2];
+      if(m.unknown||(!ps.length&&!m.ini))askBits.push('“'+m.text+'”');
+      else if(!ps.length)askBits.push('brother '+m.ini);
+      else if(ps.length<=2)ps.forEach(function(p){askBits.push(pLabel(p))});
+      else askBits.push('“'+m.text+'”');
+    });
+    R.askWho=joinNice(askBits.filter(function(v,i,a){return a.indexOf(v)===i}));
+    // Who it actually came from
+    var src=R.main.length?R.main:R.similar,found=[],foundIni=[],shared={};
+    src.forEach(function(g){var ws=whoOf(g.e).filter(function(p){return !hasWho||askP.indexOf(p)>-1||T[2].indexOf(p)>-1});
+      if(ws.length>1&&eIni(g.e))shared[eIni(g.e)]=ws.map(function(p){return p.name});
+      if(ws.length===1){if(found.indexOf(ws[0])<0)found.push(ws[0])}else if(!ws.length&&eIni(g.e)&&foundIni.indexOf(eIni(g.e))<0)foundIni.push(eIni(g.e))});
+    var fw=found.map(pLabel).concat(foundIni.concat(Object.keys(shared)).map(function(i){return 'brother '+i}));
+    R.foundWho=hasWho?(fw.length&&fw.length<=3?joinNice(fw):R.askWho):'';
+    R.notes=[];
+    Object.keys(shared).forEach(function(k){R.notes.push(k+' is both '+joinNice(shared[k])+', so '+(src.length>1?'these':'this')+' could be from either.')});
+    if(R.tier>0&&found.length===1&&men.length===1&&!men[0].ini)R.notes.push(men[0].tiers[0].length?
+      'Nothing from '+joinNice(men[0].tiers[0].map(pLabel))+', but '+found[0].name+' is close to “'+men[0].text+'”, so these are his.':
+      'No brother is named exactly “'+men[0].text+'”, so I took it to mean '+found[0].name+'.');
+    men.forEach(function(m){if(m.unknown)R.notes.push('I don’t know who “'+m.text+'” is.'+(roster.length?' Add him with Edit brothers below.':' Add your brothers below so I know names and initials.'))});
+    if(R.amt&&R.main.length&&!R.main.some(function(g){return g.n===R.amt||g.c>1&&g.e.n===R.amt})){
+      var sum=0;R.main.forEach(function(g){sum+=g.n});if(Math.round(sum*100)/100!==R.amt)R.notes.push('You asked about '+f(R.amt)+'. The amounts you logged are below.')}
+    // Nothing found: show the closest things instead
+    R.close=[];
+    if(!R.main.length&&!R.similar.length){
+      var kn=R.kind?nm(R.kind,2):'Attaboys or Aw Shits';
+      var add=function(label,test){if(R.close.length>=2)return;var got=rows.filter(test);if(got.length)R.close.push({label:label,groups:groupRows(got)})};
+      if(hasWho&&R.qw.length)add('Other '+kn+' from '+(R.askWho||'that brother'),function(x){return x.k&&x.d&&x.w<=2});
+      if(hasWho&&R.qw.length)add('“'+R.why+'” from other brothers',function(x){return x.k&&x.d&&x.r>=1});
+      if(R.kind)add('Logged as '+nm(R.kind==='up'?'down':'up',2)+' instead',function(x){return !x.k&&x.d&&x.w<=2&&x.r>=1});
+      if(R.date)add('On other dates',function(x){return x.k&&!x.d&&x.w<=2&&x.r>=1});
+    }
+    return R;
+  }
+  function grpLine(g){var e=g.e,up=e.kind==='up';return (up?'+':'-')+f(g.n)+(up?' atta boys':' awshits')+' from '+fromTxt(e)+(e.reason?' for '+e.reason:'')+' ('+md(e.date)+')'}
+  function grpList(gs,pmap,max){
+    return '<ul class="sr-list">'+gs.slice(0,max).map(function(g){
+      var pgs=[];g.ids.forEach(function(id){var p=pmap[id];if(p&&pgs.indexOf(p)<0)pgs.push(p)});
+      var w=whoOf(g.e).map(function(p){return p.name}),meta=[];
+      if(w.length)meta.push(w.length>3?'shared by '+w.length+' brothers':w.join(' or '));
+      if(g.c>1)meta.push(g.c+' entries');
+      if(pgs.length)meta.push(pgs.length>1?'pages '+pgs[0]+'–'+pgs[pgs.length-1]:'page '+pgs[0]);
+      return '<li class="sr-i '+(g.e.kind==='up'?'u':'d')+'"><span class="sr-ln">'+esc(grpLine(g))+'</span><button type="button" class="sr-go" data-go="'+esc(g.ids[0])+'">Show</button><span class="sr-m">'+esc(meta.join(' · '))+'</span></li>';
+    }).join('')+'</ul>';
+  }
+  function renderSearch(R){
+    var el=document.getElementById('sr');
+    if(!R){el.innerHTML='';return}
+    if(R.empty){el.innerHTML='<div class="sr-note">Ask it the way you’d say it: “did I take the ups from Brennan for lunch?”, “aw shits from JI”, “BS”, or “lunch this week”.</div>';return}
+    var pmap={};buildPages().forEach(function(p){p.items.forEach(function(x){pmap[x[0].id]=p.num})});
+    var kn=R.kind?nm(R.kind,2):'Attaboys or Aw Shits',why=R.why?' for “'+R.why+'”':'',when=R.date?' '+R.date.label:'',h='';
+    if(R.main.length){
+      var u=0,d=0,n=0;R.main.forEach(function(g){n+=g.c;if(g.e.kind==='up')u+=g.n;else d+=g.n});
+      var amt=(u?'▲'+f(u)+' '+nm('up',u):'')+(u&&d?' and ':'')+(d?'▼'+f(d)+' '+nm('down',d):'');
+      h+='<div class="sr-head"><b class="yes">Yes.</b> You took '+esc(amt+(R.foundWho?' from '+R.foundWho:'')+why+when)+'.'+(n>1?' <span class="sr-note">'+n+' entries</span>':'')+'</div>';
+    }else if(R.similar.length){
+      h+='<div class="sr-head"><b class="maybe">Not exactly.</b> '+esc('Nothing says “'+R.why+'”'+(R.askWho?' from '+R.askWho:'')+when+', but these look related:')+'</div>';
+    }else{
+      h+='<div class="sr-head"><b class="no">No.</b> '+esc('I don’t see any '+kn+(R.askWho?' from '+R.askWho:'')+why+when+'.')+'</div>';
+    }
+    R.notes.forEach(function(t){h+='<div class="sr-note">'+esc(t)+'</div>'});
+    var gs=R.main.length?R.main:R.similar;
+    if(gs.length){h+=grpList(gs,pmap,15);if(gs.length>15)h+='<div class="sr-note">Showing the 15 newest of '+gs.length+'. Add a name, reason or date to narrow it down.</div>'}
+    R.close.forEach(function(c){h+='<div class="sr-sub">'+esc(c.label)+'</div>'+grpList(c.groups,pmap,5)});
+    el.innerHTML=h;
+  }
+  function showEntry(id){
+    var pages=buildPages();
+    for(var p=0;p<pages.length;p++){if(pages[p].items.some(function(x){return x[0].id===id})){page=p>=pages.length-1?-1:p;break}}
+    editingId=null;pendingDel=null;flashId=id;render();
+    var all=document.querySelectorAll('[data-eid]'),el=null;for(var k=0;k<all.length;k++)if(all[k].getAttribute('data-eid')===id){el=all[k];break}
+    if(el&&el.scrollIntoView)el.scrollIntoView({block:'center',behavior:'smooth'});
+    clearTimeout(flashT);flashT=setTimeout(function(){flashId=null;var x=document.querySelector('.e.flash');if(x)x.classList.remove('flash')},2600);
+  }
+  var sqEl=document.getElementById('sq'),sqT=null;
+  function runQ(){lastQ=sqEl.value.trim();renderSearch(lastQ?doSearch(lastQ):null)}
+  document.getElementById('sf').addEventListener('submit',function(ev){ev.preventDefault();clearTimeout(sqT);runQ();sqEl.blur()});
+  sqEl.addEventListener('input',function(){clearTimeout(sqT);sqT=setTimeout(runQ,350)});
+  roster=loadRoster();
+
   var ppEl=document.getElementById('pp');ppEl.value=perPage;
   ppEl.addEventListener('change',function(){
     var v=parseInt(ppEl.value,10);
@@ -458,7 +860,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     page=-1;editingId=null;pendingDel=null;render();
   });
 
-  var VER='3';
+  var VER='4';
   function checkUpdate(){
     if(!window.fetch)return;
     fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
@@ -538,11 +940,13 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
         if(!it||!it.id)return;ids.push(it.id);var id='jv-'+it.id;if(have[id])return;
         var r=parse(String(it.line||''),{});
         if(!r||r.err||r.skip||r.header||!r.kind||!(r.n>0)){bad.push(String(it.line||''));return}
-        var e=clean({id:id,kind:r.kind,n:r.n,from:r.from,reason:r.reason,date:r.date});entries.push(e);added.push(e);have[id]=1;
+        var parts=splitAmt(r.n,r.chunk);
+        parts.forEach(function(a,k){var e=clean({id:k?id+'.'+(k+1):id,kind:r.kind,n:a,from:r.from,reason:r.reason,date:r.date});entries.push(e);have[e.id]=1});
+        added.push((r.kind==='up'?'+':'-')+f(r.n)+(r.kind==='up'?' atta boys':' awshits')+' from '+fromTxt(r)+(r.reason?' for '+r.reason:'')+(parts.length>1?' ('+parts.length+' entries)':''));
       });
       if(added.length||bad.length){
         if(added.length){save();page=-1}
-        msg=(added.length?'Added '+added.length+' from Jarvis: '+added.map(function(e){return (e.kind==='up'?'+':'-')+f(e.n)+(e.kind==='up'?' atta boys':' awshits')+' from '+fromTxt(e)+(e.reason?' for '+e.reason:'')}).join('; ')+'.':'')+
+        msg=(added.length?'Added '+added.length+' from Jarvis: '+added.join('; ')+'.':'')+
           (bad.length?' Couldn’t read from Jarvis: '+bad.join('; '):'');
         msgErr=!added.length;render();
       }
