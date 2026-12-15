@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Attaboys">
 <meta name="theme-color" content="#5b3fa8">
-<meta name="app-version" content="4">
+<meta name="app-version" content="5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235b3fa8'/%3E%3Cpath d='M20 38l12-16 12 16z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
@@ -769,6 +769,15 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     var best=pick(2),sim=best?null:(R.qw.length?pick(1):null);
     R.tier=best?best.t:sim?sim.t:0;
     R.main=best?groupRows(best.rows):[];R.similar=sim?groupRows(sim.rows):[];
+    // Similar matches, shown under the exact ones: a related reason (lunch ↔ dinner, chipotle) or a
+    // brother whose name is close to the one asked about (Charlie ↔ Charley).
+    R.also=[];R.alsoTag={};
+    if(best&&(hasWho||R.qw.length)){
+      var inMain={};best.rows.forEach(function(x){inMain[x.e.id]=1});
+      var al=rows.filter(function(x){return x.k&&x.d&&!inMain[x.e.id]&&x.w<=2&&x.r>=1});
+      al.forEach(function(x){var t=[];if(hasWho&&x.w>best.t)t.push('similar name');if(x.r<2)t.push('related reason');R.alsoTag[x.e.id]=t.join(', ')});
+      R.also=groupRows(al);
+    }
     // Who was asked about, in words
     var askP=T[R.tier].length?T[R.tier]:T[2];
     var askBits=[];men.forEach(function(m){
@@ -807,10 +816,11 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     return R;
   }
   function grpLine(g){var e=g.e,up=e.kind==='up';return (up?'+':'-')+f(g.n)+(up?' atta boys':' awshits')+' from '+fromTxt(e)+(e.reason?' for '+e.reason:'')+' ('+md(e.date)+')'}
-  function grpList(gs,pmap,max){
+  function grpList(gs,pmap,max,tags){
     return '<ul class="sr-list">'+gs.slice(0,max).map(function(g){
       var pgs=[];g.ids.forEach(function(id){var p=pmap[id];if(p&&pgs.indexOf(p)<0)pgs.push(p)});
       var w=whoOf(g.e).map(function(p){return p.name}),meta=[];
+      if(tags&&tags[g.ids[0]])meta.push(tags[g.ids[0]]);
       if(w.length)meta.push(w.length>3?'shared by '+w.length+' brothers':w.join(' or '));
       if(g.c>1)meta.push(g.c+' entries');
       if(pgs.length)meta.push(pgs.length>1?'pages '+pgs[0]+'–'+pgs[pgs.length-1]:'page '+pgs[0]);
@@ -835,6 +845,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     R.notes.forEach(function(t){h+='<div class="sr-note">'+esc(t)+'</div>'});
     var gs=R.main.length?R.main:R.similar;
     if(gs.length){h+=grpList(gs,pmap,15);if(gs.length>15)h+='<div class="sr-note">Showing the 15 newest of '+gs.length+'. Add a name, reason or date to narrow it down.</div>'}
+    if(R.also.length){h+='<div class="sr-sub">Similar matches</div>'+grpList(R.also,pmap,8,R.alsoTag);if(R.also.length>8)h+='<div class="sr-note">Showing 8 of '+R.also.length+' similar.</div>'}
     R.close.forEach(function(c){h+='<div class="sr-sub">'+esc(c.label)+'</div>'+grpList(c.groups,pmap,5)});
     el.innerHTML=h;
   }
@@ -860,7 +871,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transpare
     page=-1;editingId=null;pendingDel=null;render();
   });
 
-  var VER='4';
+  var VER='5';
   function checkUpdate(){
     if(!window.fetch)return;
     fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
